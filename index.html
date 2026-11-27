@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>クリスマス抽選会</title>
+<style>
+:root {
+  --red: #c8102e;
+  --deep-red: #8b0a1f;
+  --green: #0f5132;
+  --deep-green: #06281a;
+  --gold: #e6b84a;
+  --white: #fdfaf2;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: "Yu Gothic UI", "Yu Gothic", "Meiryo", sans-serif;
+  color: var(--white);
+  background: radial-gradient(ellipse at center, #1a6b45 0%, var(--green) 45%, var(--deep-green) 100%);
+  overflow: hidden;
+  user-select: none;
+}
+#back { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+#front { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+#flash { position: fixed; inset: 0; pointer-events: none; z-index: 4; background: #fff6d6; opacity: 0; }
+#flash.on { animation: flash 0.7s ease-out; }
+@keyframes flash { 0% { opacity: 0.85; } 100% { opacity: 0; } }
+main {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4vh;
+  padding: 4vh 4vw;
+}
+h1 {
+  font-size: 6vh;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  color: var(--gold);
+  text-shadow: 0 0.4vh 0 rgba(0,0,0,0.35);
+}
+h1 .star { display: inline-block; font-size: 0.8em; vertical-align: 0.08em; animation: twinkle 1.6s ease-in-out infinite; }
+h1 .star:last-child { animation-delay: 0.8s; }
+@keyframes twinkle {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  50% { transform: scale(1.35) rotate(20deg); opacity: 0.7; }
+}
+#stage {
+  position: relative;
+  width: min(80vw, 120vh);
+  height: 42vh;
+  border-radius: 3vh;
+  background: linear-gradient(160deg, var(--red), var(--deep-red));
+  border: 1vh solid var(--gold);
+  box-shadow: 0 0 0 0.5vh var(--white) inset, 0 2vh 4vh rgba(0,0,0,0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#stage.spinning { animation: glow 0.35s ease-in-out infinite alternate; }
+@keyframes glow {
+  from { border-color: var(--gold); box-shadow: 0 0 0 0.5vh var(--white) inset, 0 0 2vh rgba(255,215,100,0.5), 0 2vh 4vh rgba(0,0,0,0.45); }
+  to { border-color: #fff3c4; box-shadow: 0 0 0 0.5vh var(--white) inset, 0 0 6vh rgba(255,215,100,0.95), 0 2vh 4vh rgba(0,0,0,0.45); }
+}
+#stage.win-first { animation: shake 0.6s ease-out, goldpulse 0.9s ease-in-out 0.6s infinite alternate; }
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-1.5vh, 0.5vh) rotate(-1deg); }
+  30% { transform: translate(1.5vh, -0.5vh) rotate(1deg); }
+  45% { transform: translate(-1vh, 0.3vh); }
+  60% { transform: translate(1vh, -0.3vh); }
+  80% { transform: translate(-0.4vh, 0); }
+}
+@keyframes goldpulse {
+  from { box-shadow: 0 0 0 0.5vh var(--white) inset, 0 0 4vh rgba(255,210,80,0.7), 0 2vh 4vh rgba(0,0,0,0.45); }
+  to { box-shadow: 0 0 0 0.5vh var(--white) inset, 0 0 12vh rgba(255,210,80,1), 0 2vh 4vh rgba(0,0,0,0.45); }
+}
+#stage.win-second { animation: whitepulse 1s ease-in-out infinite alternate; }
+@keyframes whitepulse {
+  from { box-shadow: 0 0 0 0.5vh var(--white) inset, 0 0 2vh rgba(255,255,255,0.4), 0 2vh 4vh rgba(0,0,0,0.45); }
+  to { box-shadow: 0 0 0 0.5vh var(--white) inset, 0 0 6vh rgba(255,255,255,0.8), 0 2vh 4vh rgba(0,0,0,0.45); }
+}
+#congrats {
+  position: absolute;
+  top: 2.5vh;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 5vh;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--white);
+  text-shadow: 0 0.4vh 0 rgba(0,0,0,0.4);
+  opacity: 0;
+}
+#congrats.show { opacity: 1; animation: drop 0.5s ease-out; }
+#congrats.gold { color: #ffe08a; }
+@keyframes drop {
+  0% { transform: translateY(-3vh) scale(0.7); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+#result {
+  font-size: 24vh;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: var(--white);
+  text-shadow: 0 0.6vh 0 rgba(0,0,0,0.35);
+}
+#result.idle { font-size: 16vh; color: rgba(253,250,242,0.85); animation: float 2.4s ease-in-out infinite; }
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5vh); }
+}
+#result.first { color: var(--gold); text-shadow: 0 0 3vh rgba(255,220,120,0.9), 0 0.6vh 0 rgba(0,0,0,0.4); }
+#result.done { font-size: 14vh; }
+#result.bump { animation: bump 0.12s ease-out; }
+@keyframes bump {
+  0% { transform: scale(1.18) translateY(-2vh); }
+  100% { transform: scale(1) translateY(0); }
+}
+#result.pop { animation: pop 0.6s ease-out; }
+#result.bigpop { animation: bigpop 0.9s ease-out; }
+@keyframes pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+@keyframes bigpop {
+  0% { transform: scale(0.3) rotate(-12deg); }
+  45% { transform: scale(1.35) rotate(4deg); }
+  70% { transform: scale(0.92) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+#start {
+  font-family: inherit;
+  font-size: 7vh;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  padding: 2vh 7vh 2vh 10vh;
+  border-radius: 10vh;
+  border: 0.6vh solid var(--white);
+  background: linear-gradient(180deg, #f5cf6a, var(--gold) 60%, #b98a24);
+  color: var(--deep-red);
+  cursor: pointer;
+  box-shadow: 0 1vh 0 #7a5a12, 0 2vh 3vh rgba(0,0,0,0.4);
+}
+#start:not(:disabled) { animation: beckon 1.4s ease-in-out infinite; }
+@keyframes beckon {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+#start:active:not(:disabled) { animation: none; transform: translateY(0.6vh); box-shadow: 0 0.4vh 0 #7a5a12, 0 1vh 2vh rgba(0,0,0,0.4); }
+#start:disabled { filter: grayscale(0.7) brightness(0.7); cursor: default; }
+#remain {
+  position: fixed;
+  top: 3vh;
+  right: 3vw;
+  z-index: 2;
+  font-size: 3.6vh;
+  line-height: 1.5;
+  padding: 1.5vh 2.5vh;
+  border-radius: 2vh;
+  background: rgba(0,0,0,0.3);
+  border: 0.3vh solid var(--gold);
+  text-align: right;
+}
+#remain b { font-size: 1.3em; color: var(--gold); }
+#tools {
+  position: fixed;
+  bottom: 3vh;
+  right: 3vw;
+  z-index: 2;
+  display: flex;
+  gap: 1.5vw;
+}
+#tools button {
+  font-family: inherit;
+  font-size: 2.4vh;
+  padding: 1vh 2vh;
+  border-radius: 1vh;
+  border: 0.25vh solid rgba(253,250,242,0.6);
+  background: rgba(0,0,0,0.3);
+  color: var(--white);
+  cursor: pointer;
+}
+#tools button:disabled { opacity: 0.35; cursor: default; }
+#gear {
+  position: fixed;
+  top: 2vh;
+  left: 1.5vw;
+  z-index: 2;
+  font-size: 2.6vh;
+  line-height: 1;
+  padding: 0.6vh;
+  border: none;
+  background: none;
+  color: var(--white);
+  opacity: 0.3;
+  cursor: pointer;
+}
+#gear:hover { opacity: 0.8; }
+#gear:disabled { opacity: 0.1; cursor: default; }
+#settings {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#settings[hidden] { display: none; }
+#panel {
+  background: var(--white);
+  color: #222;
+  border: 0.6vh solid var(--gold);
+  border-radius: 2vh;
+  padding: 3vh 4vh;
+  max-height: 90vh;
+  overflow-y: auto;
+  font-size: 2.6vh;
+}
+#panel h2 { font-size: 3.6vh; color: var(--deep-red); margin-bottom: 2vh; }
+#panel table { border-collapse: collapse; }
+#panel th { text-align: left; padding: 0.5vh 1vh; font-weight: 700; }
+#panel td { padding: 0.5vh 1vh; }
+#panel input, #panel select, #panel button {
+  font-family: inherit;
+  font-size: 2.6vh;
+  padding: 0.6vh 1vh;
+  border: 0.2vh solid #999;
+  border-radius: 0.8vh;
+  background: #fff;
+  color: #222;
+}
+#panel input.name { width: 30vh; }
+#panel input.count { width: 12vh; }
+#panel button { cursor: pointer; }
+#addRow { margin-top: 1.5vh; }
+#err { color: var(--red); font-weight: 700; min-height: 3.6vh; margin-top: 1.5vh; }
+#panelBtns { display: flex; justify-content: flex-end; gap: 1.5vh; margin-top: 1vh; }
+#saveSettings { background: var(--green) !important; color: #fff !important; border-color: var(--green) !important; font-weight: 700; }
+</style>
+</head>
+<body>
+<canvas id="back"></canvas>
+<div id="remain"></div>
+<main>
+  <h1><span class="star">★</span> クリスマス抽選会 <span class="star">★</span></h1>
+  <div id="stage"><div id="congrats"></div><div id="result" class="idle">？</div></div>
+  <button id="start">スタート</button>
+</main>
+<div id="tools">
+  <button id="undo">1回取り消し</button>
+  <button id="reset">最初からやり直し</button>
+</div>
+<button id="gear" title="設定">⚙</button>
+<canvas id="front"></canvas>
+<div id="settings" hidden>
+  <div id="panel">
+    <h2>設定</h2>
+    <table>
+      <thead><tr><th>表示名</th><th>個数</th><th>演出</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <button id="addRow" type="button">＋ 賞を足す</button>
+    <p id="err"></p>
+    <div id="panelBtns">
+      <button id="cancelSettings" type="button">キャンセル</button>
+      <button id="saveSettings" type="button">保存</button>
+    </div>
+  </div>
+</div>
+<div id="flash"></div>
+<script>
+const DEFAULT_PRIZES = [
+  { name: "一等", count: 2, effect: "high" },
+  { name: "二等", count: 26, effect: "mid" }
+];
+const EFFECTS = [["high", "高"], ["mid", "中"], ["low", "低"], ["none", "なし"]];
+const SPIN_MS = 3000;
+const DUMMY_WORDS = ["日々輝学園", "クリスマス", "ようこそ", "サンタクロース", "神奈川校"];
+const STORAGE_KEY = "christmas-lottery-v1";
+const CONFIG_KEY = "christmas-lottery-config-v1";
+
+function validPrizes(p) {
+  return Array.isArray(p) && p.length > 0 && p.every(x =>
+    x && typeof x.name === "string" && x.name.trim() !== "" &&
+    Number.isInteger(x.count) && x.count > 0 &&
+    EFFECTS.some(e => e[0] === x.effect));
+}
+
+function loadConfig() {
+  try {
+    const p = JSON.parse(localStorage.getItem(CONFIG_KEY));
+    if (validPrizes(p)) return p;
+  } catch (e) {}
+  return DEFAULT_PRIZES.map(x => ({ ...x }));
+}
+
+let PRIZES = loadConfig();
+
+const resultEl = document.getElementById("result");
+const stageEl = document.getElementById("stage");
+const congratsEl = document.getElementById("congrats");
+const flashEl = document.getElementById("flash");
+const startBtn = document.getElementById("start");
+const undoBtn = document.getElementById("undo");
+const resetBtn = document.getElementById("reset");
+const remainEl = document.getElementById("remain");
+const gearBtn = document.getElementById("gear");
+const settingsEl = document.getElementById("settings");
+const rowsEl = document.getElementById("rows");
+const errEl = document.getElementById("err");
+
+let state = load();
+let spinning = false;
+
+function freshState() {
+  return { left: PRIZES.map(p => p.count), history: [] };
+}
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (s && Array.isArray(s.left) && s.left.length === PRIZES.length && Array.isArray(s.history) &&
+        s.left.every((v, i) => Number.isInteger(v) && v >= 0 && v <= PRIZES[i].count) &&
+        s.history.every(v => Number.isInteger(v) && v >= 0 && v < PRIZES.length)) return s;
+  } catch (e) {}
+  return freshState();
+}
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function total() {
+  return state.left.reduce((a, b) => a + b, 0);
+}
+
+function render() {
+  remainEl.textContent = "";
+  const line = (label, n) => {
+    const d = document.createElement("div");
+    d.append(label + " ");
+    const b = document.createElement("b");
+    b.textContent = n;
+    d.append(b, " 個");
+    remainEl.append(d);
+  };
+  const head = document.createElement("div");
+  head.textContent = "残り";
+  remainEl.append(head);
+  PRIZES.forEach((p, i) => line(p.name, state.left[i]));
+  line("合計", total());
+  startBtn.disabled = spinning || total() === 0;
+  undoBtn.disabled = spinning || state.history.length === 0;
+  resetBtn.disabled = spinning;
+  gearBtn.disabled = spinning;
+}
+
+function setResultText(text) {
+  resultEl.textContent = text;
+  const stageVh = stageEl.clientWidth / innerHeight * 100;
+  const len = Math.max(1, [...text].length);
+  resultEl.style.fontSize = Math.min(24, stageVh * 0.86 / (len * 1.08)) + "vh";
+}
+
+function clearWin() {
+  stageEl.className = "";
+  congratsEl.className = "";
+  congratsEl.textContent = "";
+}
+
+function showIdle() {
+  clearWin();
+  resultEl.style.fontSize = "";
+  if (total() === 0) {
+    resultEl.className = "done";
+    resultEl.textContent = "おしまい";
+  } else {
+    resultEl.className = "idle";
+    resultEl.textContent = "？";
+  }
+}
+
+function restartClass(el, cls) {
+  el.className = "";
+  void el.offsetWidth;
+  el.className = cls;
+}
+
+function drawIndex() {
+  let r = Math.floor(Math.random() * total());
+  for (let i = 0; i < state.left.length; i++) {
+    if (r < state.left[i]) return i;
+    r -= state.left[i];
+  }
+  return state.left.length - 1;
+}
+
+let audio = null;
+function ctx() {
+  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+  if (audio.state === "suspended") audio.resume();
+  return audio;
+}
+
+function noiseBuffer(ac, sec, power) {
+  const len = Math.floor(ac.sampleRate * sec);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, power);
+  return buf;
+}
+
+function jingle(out, at, amp) {
+  const ac = ctx();
+  const n = 5 + Math.floor(Math.random() * 3);
+  for (let k = 0; k < n; k++) {
+    const t = at + Math.random() * 0.045;
+    const base = 2000 + Math.random() * 1000;
+    [[1, 1], [2.1, 0.5], [3.4, 0.28], [5.1, 0.14]].forEach(([r, a]) => {
+      if (base * r > ac.sampleRate * 0.45) return;
+      const o = ac.createOscillator();
+      o.type = "sine";
+      o.frequency.value = base * r;
+      const g = ac.createGain();
+      const dec = 0.18 + Math.random() * 0.12;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(amp * a * 0.035, t + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+      o.connect(g);
+      g.connect(out);
+      o.start(t);
+      o.stop(t + dec + 0.02);
+    });
+  }
+  const src = ac.createBufferSource();
+  src.buffer = noiseBuffer(ac, 0.05, 3);
+  const hp = ac.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 7000;
+  const g = ac.createGain();
+  g.gain.value = amp * 0.12;
+  src.connect(hp);
+  hp.connect(g);
+  g.connect(out);
+  src.start(at);
+}
+
+function bells(duration) {
+  const ac = ctx();
+  const out = ac.createGain();
+  out.gain.value = 0.8;
+  out.connect(ac.destination);
+  const t0 = ac.currentTime + 0.02;
+  let t = 0;
+  while (t < duration) {
+    const p = t / duration;
+    jingle(out, t0 + t, 0.6 + 0.4 * p);
+    t += 0.09 + 0.33 * Math.pow(p, 2.5);
+  }
+}
+
+function brass(out, f, at, len, vol) {
+  const ac = ctx();
+  const lp = ac.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.Q.value = 2;
+  lp.frequency.setValueAtTime(600, at);
+  lp.frequency.exponentialRampToValueAtTime(3500, at + 0.06);
+  lp.frequency.exponentialRampToValueAtTime(1800, at + len);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(vol, at + 0.03);
+  g.gain.setValueAtTime(vol, at + Math.max(0.04, len - 0.08));
+  g.gain.exponentialRampToValueAtTime(0.0001, at + len + 0.25);
+  lp.connect(g);
+  g.connect(out);
+  [-6, 6].forEach(cents => {
+    const o = ac.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.value = f;
+    o.detune.value = cents;
+    o.connect(lp);
+    o.start(at);
+    o.stop(at + len + 0.3);
+  });
+}
+
+function cymbal(out, at, sec, vol) {
+  const ac = ctx();
+  const src = ac.createBufferSource();
+  src.buffer = noiseBuffer(ac, sec, 3);
+  const hp = ac.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 3000;
+  const g = ac.createGain();
+  g.gain.value = vol;
+  src.connect(hp);
+  hp.connect(g);
+  g.connect(out);
+  src.start(at);
+}
+
+function chime(out, freqs, at, step, vol) {
+  const ac = ctx();
+  freqs.forEach((f, i) => {
+    const t = at + i * step;
+    const o = ac.createOscillator();
+    o.type = "sine";
+    o.frequency.value = f;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    o.connect(g);
+    g.connect(out);
+    o.start(t);
+    o.stop(t + 0.85);
+  });
+}
+
+function fanfare(effect) {
+  if (effect === "none") return;
+  const ac = ctx();
+  const t0 = ac.currentTime + 0.02;
+  const out = ac.createGain();
+  out.gain.value = 0.45;
+  out.connect(ac.destination);
+  if (effect === "low") {
+    chime(out, [1568, 2093, 2637], t0, 0.08, 0.06);
+    return;
+  }
+  if (effect === "high") {
+    brass(out, 392.0, t0, 0.1, 0.12);
+    brass(out, 392.0, t0 + 0.13, 0.1, 0.12);
+    brass(out, 392.0, t0 + 0.26, 0.1, 0.12);
+    brass(out, 523.25, t0 + 0.4, 0.32, 0.13);
+    brass(out, 659.25, t0 + 0.76, 0.14, 0.13);
+    [523.25, 659.25, 783.99, 1046.5].forEach(f => brass(out, f, t0 + 0.94, 2.0, 0.08));
+    [130.81, 261.63].forEach(f => brass(out, f, t0 + 0.94, 2.0, 0.07));
+    cymbal(out, t0, 0.6, 0.3);
+    cymbal(out, t0 + 0.94, 2.4, 0.6);
+    chime(out, [2093, 2637, 3136, 4186, 3136, 4186, 5274], t0 + 1.0, 0.09, 0.07);
+  } else {
+    [523.25, 659.25, 783.99].forEach((f, i) => brass(out, f, t0 + i * 0.1, 0.09, 0.1));
+    [523.25, 659.25, 783.99, 1046.5].forEach(f => brass(out, f, t0 + 0.3, 1.0, 0.07));
+    cymbal(out, t0 + 0.3, 1.2, 0.35);
+    chime(out, [2093, 2637, 3136, 4186], t0 + 0.32, 0.07, 0.06);
+  }
+}
+
+const back = document.getElementById("back");
+const front = document.getElementById("front");
+const bctx = back.getContext("2d");
+const fctx = front.getContext("2d");
+let flakes = [];
+let confetti = [];
+let sparks = [];
+let unit = 1;
+
+const COLORS_FIRST = ["#ffd54a", "#f5c542", "#ffe9a0", "#e6b84a", "#ffffff", "#c8102e", "#ffd54a"];
+const COLORS_SECOND = ["#c8102e", "#ff4d6d", "#2ecc71", "#ffd54a", "#ffffff", "#4dabf7"];
+
+function resize() {
+  back.width = front.width = innerWidth;
+  back.height = front.height = innerHeight;
+  unit = innerHeight / 720;
+  const n = Math.round(innerWidth * innerHeight / 22000);
+  flakes = Array.from({ length: n }, () => newFlake(true));
+}
+
+function newFlake(anywhere) {
+  return {
+    x: Math.random() * back.width,
+    y: anywhere ? Math.random() * back.height : -10,
+    r: 1 + Math.random() * 2.5,
+    vy: 0.4 + Math.random() * 0.9,
+    phase: Math.random() * Math.PI * 2,
+    a: 0.4 + Math.random() * 0.5
+  };
+}
+
+function pick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function addConfetti(x, y, angle, spread, speed, n, colors) {
+  for (let i = 0; i < n; i++) {
+    const a = angle + (Math.random() - 0.5) * spread;
+    const v = speed * (0.5 + Math.random() * 0.7) * unit;
+    confetti.push({
+      x, y,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v,
+      w: (6 + Math.random() * 8) * unit,
+      h: (10 + Math.random() * 10) * unit,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.4,
+      flip: Math.random() * Math.PI * 2,
+      color: pick(colors),
+      life: 1
+    });
+  }
+}
+
+function rainConfetti(n, colors) {
+  for (let i = 0; i < n; i++) {
+    confetti.push({
+      x: Math.random() * back.width,
+      y: -20 - Math.random() * back.height * 0.6,
+      vx: (Math.random() - 0.5) * 2 * unit,
+      vy: (1 + Math.random() * 2) * unit,
+      w: (6 + Math.random() * 8) * unit,
+      h: (10 + Math.random() * 10) * unit,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.3,
+      flip: Math.random() * Math.PI * 2,
+      color: pick(colors),
+      life: 1
+    });
+  }
+}
+
+function stageRect() {
+  return stageEl.getBoundingClientRect();
+}
+
+function starBurst(n, colors, speed) {
+  const r = stageRect();
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height / 2;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.2;
+    const v = speed * (0.7 + Math.random() * 0.6) * unit;
+    const sx = cx + Math.cos(a) * r.width * 0.45;
+    const sy = cy + Math.sin(a) * r.height * 0.45;
+    sparks.push({
+      x: sx, y: sy,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v,
+      size: (10 + Math.random() * 14) * unit,
+      rot: Math.random() * Math.PI,
+      vr: (Math.random() - 0.5) * 0.2,
+      color: pick(colors),
+      star: true,
+      life: 1,
+      decay: 0.012 + Math.random() * 0.008
+    });
+  }
+}
+
+function twinkles(n, colors) {
+  const r = stageRect();
+  for (let i = 0; i < n; i++) {
+    const edge = Math.random();
+    let x, y;
+    if (edge < 0.5) {
+      x = r.left + Math.random() * r.width;
+      y = Math.random() < 0.5 ? r.top - Math.random() * 40 * unit : r.bottom + Math.random() * 40 * unit;
+    } else {
+      x = Math.random() < 0.5 ? r.left - Math.random() * 40 * unit : r.right + Math.random() * 40 * unit;
+      y = r.top + Math.random() * r.height;
+    }
+    sparks.push({
+      x, y,
+      vx: 0, vy: -0.3 * unit,
+      size: (8 + Math.random() * 12) * unit,
+      rot: 0, vr: 0,
+      color: pick(colors),
+      star: false,
+      life: 1,
+      delay: Math.random() * 60,
+      decay: 0.02 + Math.random() * 0.015
+    });
+  }
+}
+
+function drawStar(c, x, y, size, rot) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(rot);
+  c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rr = i % 2 === 0 ? size : size * 0.45;
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  c.closePath();
+  c.fill();
+  c.restore();
+}
+
+function drawTwinkle(c, x, y, size) {
+  c.save();
+  c.translate(x, y);
+  c.beginPath();
+  c.moveTo(0, -size);
+  c.quadraticCurveTo(0, 0, size, 0);
+  c.quadraticCurveTo(0, 0, 0, size);
+  c.quadraticCurveTo(0, 0, -size, 0);
+  c.quadraticCurveTo(0, 0, 0, -size);
+  c.fill();
+  c.restore();
+}
+
+function celebrate(effect) {
+  if (effect === "none") return;
+  if (effect === "low") {
+    twinkles(12, ["#ffffff", "#fff3c4"]);
+    return;
+  }
+  if (effect === "high") {
+    restartClass(flashEl, "on");
+    const h = back.height;
+    const w = back.width;
+    addConfetti(0, h, -Math.PI / 3, 0.7, 26, 180, COLORS_FIRST);
+    addConfetti(w, h, -Math.PI * 2 / 3, 0.7, 26, 180, COLORS_FIRST);
+    setTimeout(() => {
+      addConfetti(0, h, -Math.PI / 3.5, 0.8, 24, 140, COLORS_FIRST);
+      addConfetti(w, h, -Math.PI + Math.PI / 3.5, 0.8, 24, 140, COLORS_FIRST);
+      starBurst(28, ["#ffd54a", "#fff3c4", "#ffffff"], 9);
+    }, 500);
+    starBurst(36, ["#ffd54a", "#fff3c4", "#ffffff"], 12);
+    rainConfetti(220, COLORS_FIRST);
+    twinkles(40, ["#ffffff", "#fff3c4", "#ffd54a"]);
+  } else {
+    rainConfetti(120, COLORS_SECOND);
+    twinkles(26, ["#ffffff", "#fff3c4"]);
+    starBurst(14, ["#ffffff", "#fff3c4"], 7);
+  }
+}
+
+function frame() {
+  bctx.clearRect(0, 0, back.width, back.height);
+  for (let i = 0; i < flakes.length; i++) {
+    const f = flakes[i];
+    f.y += f.vy;
+    f.phase += 0.01;
+    const x = f.x + Math.sin(f.phase) * 15;
+    if (f.y > back.height + 10) flakes[i] = newFlake(false);
+    bctx.beginPath();
+    bctx.arc(x, f.y, f.r, 0, Math.PI * 2);
+    bctx.fillStyle = `rgba(255,255,255,${f.a})`;
+    bctx.fill();
+  }
+  confetti = confetti.filter(p => p.y < back.height + 40);
+  for (const p of confetti) {
+    p.vy += 0.35 * unit;
+    p.vx *= 0.98;
+    p.vy *= 0.98;
+    if (p.vy > 4 * unit) p.vy = 4 * unit;
+    p.x += p.vx + Math.sin(p.flip) * 0.8;
+    p.y += p.vy;
+    p.rot += p.vr;
+    p.flip += 0.12;
+    bctx.save();
+    bctx.translate(p.x, p.y);
+    bctx.rotate(p.rot);
+    bctx.scale(1, Math.cos(p.flip));
+    bctx.fillStyle = p.color;
+    bctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    bctx.restore();
+  }
+  fctx.clearRect(0, 0, front.width, front.height);
+  sparks = sparks.filter(s => s.life > 0);
+  for (const s of sparks) {
+    if (s.delay > 0) { s.delay--; continue; }
+    s.x += s.vx;
+    s.y += s.vy;
+    s.vx *= 0.96;
+    s.vy *= 0.96;
+    s.rot += s.vr;
+    s.life -= s.decay;
+    if (s.life <= 0) continue;
+    fctx.globalAlpha = Math.max(0, s.life);
+    fctx.fillStyle = s.color;
+    if (s.star) {
+      drawStar(fctx, s.x, s.y, s.size, s.rot);
+    } else {
+      const k = Math.sin(s.life * Math.PI);
+      drawTwinkle(fctx, s.x, s.y, s.size * k);
+    }
+  }
+  fctx.globalAlpha = 1;
+  requestAnimationFrame(frame);
+}
+
+function start() {
+  if (spinning || total() === 0) return;
+  spinning = true;
+  render();
+  const idx = drawIndex();
+  bells(SPIN_MS / 1000);
+  clearWin();
+  stageEl.className = "spinning";
+  const t0 = performance.now();
+  let lastWord = "";
+  let last = 0;
+  resultEl.className = "";
+  function step(now) {
+    const e = now - t0;
+    if (e >= SPIN_MS) {
+      state.left[idx]--;
+      state.history.push(idx);
+      save();
+      spinning = false;
+      const effect = PRIZES[idx].effect;
+      setResultText(PRIZES[idx].name);
+      stageEl.className = "";
+      if (effect === "high") {
+        restartClass(resultEl, "first bigpop");
+        restartClass(stageEl, "win-first");
+        congratsEl.textContent = "★ 大当たり！ おめでとう！ ★";
+        restartClass(congratsEl, "show gold");
+      } else if (effect === "mid") {
+        restartClass(resultEl, "pop");
+        restartClass(stageEl, "win-second");
+        congratsEl.textContent = "おめでとう！";
+        restartClass(congratsEl, "show");
+      } else if (effect === "low") {
+        restartClass(resultEl, "pop");
+      } else {
+        resultEl.className = "";
+      }
+      celebrate(effect);
+      fanfare(effect);
+      render();
+      return;
+    }
+    const interval = 50 + 200 * Math.pow(e / SPIN_MS, 3);
+    if (now - last >= interval) {
+      last = now;
+      const pool = PRIZES.map(p => p.name).concat(DUMMY_WORDS).filter(w => w !== lastWord);
+      lastWord = pool[Math.floor(Math.random() * pool.length)];
+      setResultText(lastWord);
+      restartClass(resultEl, PRIZES.some(p => p.name === lastWord && p.effect === "high") ? "first bump" : "bump");
+    }
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function undo() {
+  if (spinning || state.history.length === 0) return;
+  const idx = state.history.pop();
+  state.left[idx]++;
+  save();
+  showIdle();
+  render();
+}
+
+function reset() {
+  if (spinning) return;
+  if (!confirm("最初からやり直しますか？\n残りの数が " + PRIZES.map(p => `${p.name} ${p.count} 個`).join("・") + " に戻ります。")) return;
+  state = freshState();
+  save();
+  showIdle();
+  render();
+}
+
+function addRow(p) {
+  const tr = document.createElement("tr");
+  const name = document.createElement("input");
+  name.className = "name";
+  name.value = p.name;
+  const count = document.createElement("input");
+  count.className = "count";
+  count.type = "number";
+  count.min = "1";
+  count.step = "1";
+  count.value = p.count;
+  const sel = document.createElement("select");
+  EFFECTS.forEach(([v, label]) => {
+    const o = document.createElement("option");
+    o.value = v;
+    o.textContent = label;
+    sel.append(o);
+  });
+  sel.value = p.effect;
+  const del = document.createElement("button");
+  del.type = "button";
+  del.textContent = "消す";
+  del.addEventListener("click", () => tr.remove());
+  [name, count, sel, del].forEach(el => {
+    const td = document.createElement("td");
+    td.append(el);
+    tr.append(td);
+  });
+  rowsEl.append(tr);
+}
+
+function openSettings() {
+  if (spinning) return;
+  rowsEl.textContent = "";
+  PRIZES.forEach(addRow);
+  errEl.textContent = "";
+  settingsEl.hidden = false;
+}
+
+function saveSettings() {
+  const rows = [...rowsEl.querySelectorAll("tr")];
+  if (rows.length === 0) {
+    errEl.textContent = "賞を 1 つ以上入れてください。";
+    return;
+  }
+  const next = [];
+  for (let i = 0; i < rows.length; i++) {
+    const [name, count, sel] = rows[i].querySelectorAll("input, select");
+    const n = name.value.trim();
+    const c = Number(count.value);
+    if (n === "") {
+      errEl.textContent = `${i + 1} 行目の表示名が空です。`;
+      return;
+    }
+    if (count.value.trim() === "" || !Number.isInteger(c) || c <= 0) {
+      errEl.textContent = `${i + 1} 行目の個数は 1 以上の整数にしてください。`;
+      return;
+    }
+    next.push({ name: n, count: c, effect: sel.value });
+  }
+  if (!confirm("設定を保存すると、箱の中身を新しい設定で最初から作り直します。よろしいですか？")) return;
+  PRIZES = next;
+  try { localStorage.setItem(CONFIG_KEY, JSON.stringify(PRIZES)); } catch (e) {}
+  state = freshState();
+  save();
+  settingsEl.hidden = true;
+  showIdle();
+  render();
+}
+
+gearBtn.addEventListener("click", openSettings);
+document.getElementById("addRow").addEventListener("click", () => addRow({ name: "", count: 1, effect: "low" }));
+document.getElementById("cancelSettings").addEventListener("click", () => { settingsEl.hidden = true; });
+document.getElementById("saveSettings").addEventListener("click", saveSettings);
+startBtn.addEventListener("click", start);
+undoBtn.addEventListener("click", undo);
+resetBtn.addEventListener("click", reset);
+addEventListener("resize", resize);
+
+resize();
+frame();
+showIdle();
+render();
+</script>
+</body>
+</html>
